@@ -489,10 +489,10 @@
   if (enviarCodigoAulaControl(codigo)) {
 
     mostrarMensaje(
-      "✓ Código enviado a AulaControl: " +
-      codigo,
-      "exito"
-    );
+  "Esperando confirmación de AulaControl: " +
+  codigo,
+  "aviso"
+);
 
   } else {
 
@@ -653,6 +653,115 @@ window.addEventListener("message", function(evento) {
   }
 
   actualizarModoEscaner(evento.data.modo);
+
+});
+
+
+/* ==========================================
+   SONIDO DE CONFIRMACION
+   ========================================== */
+
+let contextoAudio = null;
+
+function prepararAudio() {
+
+  try {
+
+    const AudioContext =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if (!AudioContext) return;
+
+    if (!contextoAudio) {
+      contextoAudio = new AudioContext();
+    }
+
+    if (contextoAudio.state === "suspended") {
+      contextoAudio.resume().catch(console.warn);
+    }
+
+  } catch (error) {
+    console.warn(error);
+  }
+
+}
+
+function sonidoConfirmacion() {
+
+  if (!contextoAudio ||
+      contextoAudio.state !== "running") {
+    return;
+  }
+
+  const oscilador =
+    contextoAudio.createOscillator();
+
+  const volumen =
+    contextoAudio.createGain();
+
+  const ahora = contextoAudio.currentTime;
+
+  oscilador.type = "sine";
+  oscilador.frequency.setValueAtTime(880, ahora);
+
+  volumen.gain.setValueAtTime(0.15, ahora);
+
+  volumen.gain.exponentialRampToValueAtTime(
+    0.001,
+    ahora + 0.25
+  );
+
+  oscilador.connect(volumen);
+  volumen.connect(contextoAudio.destination);
+
+  oscilador.start(ahora);
+  oscilador.stop(ahora + 0.25);
+
+}
+
+document.addEventListener(
+  "click",
+  prepararAudio
+);
+
+
+/* ==========================================
+   CONFIRMACION DE RECEPCION
+   ========================================== */
+
+window.addEventListener("message", function(evento) {
+
+  if (!origenAulaControl ||
+      evento.origin !== origenAulaControl) {
+    return;
+  }
+
+  if (!window.opener ||
+      evento.source !== window.opener) {
+    return;
+  }
+
+  if (!evento.data ||
+      evento.data.tipo !== "AULACONTROL_CONFIRMACION") {
+    return;
+  }
+
+  const codigo = evento.data.codigo;
+
+  if (typeof codigo !== "string" ||
+      !/^\d{9}$/.test(codigo)) {
+    return;
+  }
+
+  mostrarMensaje(
+    "✓ Código recibido por AulaControl: " +
+    codigo +
+    ". Modo de prueba.",
+    "exito"
+  );
+
+  sonidoConfirmacion();
 
 });
     
