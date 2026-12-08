@@ -1,0 +1,523 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>AulaControl QR</title>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    header {
+      background: #14283f;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 27px;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .contenedor {
+      max-width: 550px;
+      margin: 25px auto;
+      padding: 15px;
+    }
+
+    .tarjeta {
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px #00000010;
+      text-align: center;
+    }
+
+    h2 {
+      color: #14283f;
+      margin-top: 0;
+    }
+
+    .descripcion {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .modo {
+      background: #dbeafe;
+      color: #1e40af;
+      border-radius: 9px;
+      padding: 12px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+
+    #reader {
+      width: 100%;
+      min-height: 250px;
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    #reader video {
+      max-width: 100%;
+    }
+
+    .camara-inactiva {
+      padding: 70px 15px;
+      color: #64748b;
+    }
+
+    .icono {
+      font-size: 45px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 9px;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .azul {
+      background: #2563eb;
+    }
+
+    .rojo {
+      background: #dc2626;
+    }
+
+    .verde {
+      background: #15803d;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      margin: 10px 0;
+      background: white;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    #codigo {
+      font-size: 23px;
+      letter-spacing: 3px;
+    }
+
+    .mensaje {
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 10px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .exito {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .aviso {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      padding: 20px;
+      font-size: 12px;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <header>
+    <h1>🎓 AulaControl QR</h1>
+    <p>Sistema de control escolar</p>
+  </header>
+
+  <main class="contenedor">
+
+    <div class="tarjeta">
+
+      <h2>Escanea tu credencial</h2>
+
+      <p class="descripcion">
+        Coloca el código QR frente a la cámara.
+      </p>
+
+      <label for="modo">Modo de registro</label>
+
+      <select id="modo">
+        <option value="ENTRADA">
+          Entrada a clase
+        </option>
+
+        <option value="PERMISO">
+          Salida al baño / Regreso
+        </option>
+
+        <option value="SALIDA">
+          Salida de clase
+        </option>
+      </select>
+
+      <div class="modo">
+        Modo de prueba
+      </div>
+
+      <div id="reader">
+
+        <div class="camara-inactiva">
+          <div class="icono">📷</div>
+          Cámara desactivada
+        </div>
+
+      </div>
+
+      <button class="azul"
+              id="activar"
+              onclick="activarCamara()">
+
+        📷 Activar cámara
+
+      </button>
+
+      <button class="rojo"
+              id="detener"
+              onclick="detenerCamara()"
+              disabled>
+
+        ■ Detener cámara
+
+      </button>
+
+      <p class="descripcion">
+        También puedes introducir el código manualmente.
+      </p>
+
+      <input type="text"
+             id="codigo"
+             inputmode="numeric"
+             maxlength="9"
+             autocomplete="off"
+             aria-label="Código de alumno"
+             placeholder="Código de alumno">
+
+      <button class="verde"
+              onclick="registroManual()">
+
+        Validar código
+
+      </button>
+
+      <div id="resultado"
+           aria-live="polite"></div>
+
+    </div>
+
+  </main>
+
+  <footer>
+    AulaControl © 2026 |
+    Escáner independiente
+  </footer>
+
+  <script>
+
+    let lector = null;
+    let activo = false;
+    let ocupado = false;
+    let ultimoCodigo = "";
+    let ultimoTiempo = 0;
+
+    async function activarCamara() {
+
+      if (activo || ocupado) return;
+
+      if (typeof Html5Qrcode === "undefined") {
+
+        mostrarMensaje(
+          "No se pudo cargar la biblioteca QR.",
+          "error"
+        );
+
+        return;
+
+      }
+
+      ocupado = true;
+
+      document.getElementById("activar")
+        .disabled = true;
+
+      try {
+
+        document.getElementById("reader")
+          .textContent = "";
+
+        lector = new Html5Qrcode(
+          "reader",
+          {
+            formatsToSupport: [
+              Html5QrcodeSupportedFormats.QR_CODE
+            ]
+          }
+        );
+
+        await lector.start(
+
+          { facingMode: "environment" },
+
+          {
+            fps: 10,
+
+            qrbox: function(ancho, alto) {
+
+              const lado = Math.floor(
+                Math.min(ancho, alto) * 0.7
+              );
+
+              return {
+                width: lado,
+                height: lado
+              };
+
+            }
+          },
+
+          function(codigo) {
+            procesarQR(codigo);
+          },
+
+          function() {
+            // Ignorar lecturas sin codigo QR.
+          }
+
+        );
+
+        activo = true;
+
+        document.getElementById("detener")
+          .disabled = false;
+
+        mostrarMensaje(
+          "Cámara activada correctamente.",
+          "exito"
+        );
+
+      } catch (error) {
+
+        console.error(error);
+
+        if (lector) {
+          try {
+            lector.clear();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        lector = null;
+        activo = false;
+
+        document.getElementById("reader")
+          .textContent = "Cámara no disponible";
+
+        mostrarMensaje(
+          "Error de cámara: " +
+          (error.message || String(error)),
+          "error"
+        );
+
+      } finally {
+
+        ocupado = false;
+
+        document.getElementById("activar")
+          .disabled = activo;
+
+      }
+
+    }
+
+    async function detenerCamara() {
+
+      if (!lector || !activo || ocupado) return;
+
+      ocupado = true;
+
+      document.getElementById("detener")
+        .disabled = true;
+
+      try {
+
+        await lector.stop();
+
+        activo = false;
+
+        lector.clear();
+        lector = null;
+
+        document.getElementById("reader")
+          .textContent = "Cámara desactivada";
+
+        mostrarMensaje(
+          "Cámara detenida.",
+          "aviso"
+        );
+
+      } catch (error) {
+
+        mostrarMensaje(
+          "Error al detener la cámara: " +
+          String(error),
+          "error"
+        );
+
+      } finally {
+
+        ocupado = false;
+
+        document.getElementById("activar")
+          .disabled = activo;
+
+        document.getElementById("detener")
+          .disabled = !activo;
+
+      }
+
+    }
+
+    function procesarQR(codigo) {
+
+      codigo = String(codigo).trim();
+
+      const ahora = Date.now();
+
+      if (
+        codigo === ultimoCodigo &&
+        ahora - ultimoTiempo < 3000
+      ) {
+        return;
+      }
+
+      ultimoCodigo = codigo;
+      ultimoTiempo = ahora;
+
+      document.getElementById("codigo")
+        .value = codigo;
+
+      validarCodigo(codigo);
+
+    }
+
+    function registroManual() {
+
+      const codigo =
+        document.getElementById("codigo")
+          .value.trim();
+
+      validarCodigo(codigo);
+
+    }
+
+    function validarCodigo(codigo) {
+
+      if (!/^\d{9}$/.test(codigo)) {
+
+        mostrarMensaje(
+          "El código debe contener nueve dígitos.",
+          "error"
+        );
+
+        return;
+
+      }
+
+      mostrarMensaje(
+        "✓ Código reconocido: " +
+        codigo +
+        ". Prueba exitosa. No se guardaron datos.",
+        "exito"
+      );
+
+    }
+
+    function mostrarMensaje(texto, tipo) {
+
+      const resultado =
+        document.getElementById("resultado");
+
+      resultado.className =
+        "mensaje " + tipo;
+
+      resultado.textContent = texto;
+
+    }
+
+    document.getElementById("codigo")
+      .addEventListener("keydown", function(e) {
+
+        if (e.key === "Enter") {
+          registroManual();
+        }
+
+      });
+
+  </script>
+
+</body>
+
+</html>
