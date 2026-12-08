@@ -804,6 +804,49 @@ setTimeout(function() {
 
 
 });
+
+
+/* ==========================================
+   DETECCION DE DESCONEXION
+   ========================================== */
+
+setInterval(async function() {
+
+  if (!origenAulaControl) {
+    return;
+  }
+
+  if (!window.opener || window.opener.closed) {
+
+    origenAulaControl = null;
+
+    if (activo) {
+      await detenerCamara();
+    }
+
+    document.getElementById("activar")
+      .disabled = true;
+
+    document.getElementById("codigo")
+      .disabled = true;
+
+    const indicador =
+      document.getElementById("indicadorModo");
+
+    indicador.textContent = "Sin conexión";
+
+    indicador.style.background = "#fee2e2";
+    indicador.style.color = "#991b1b";
+
+    mostrarMensaje(
+      "Conexión perdida. Vuelve a abrir " +
+      "el escáner desde AulaControl.",
+      "error"
+    );
+
+  }
+
+}, 2000);
     
   </script>
 
