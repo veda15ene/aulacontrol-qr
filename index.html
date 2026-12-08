@@ -279,8 +279,8 @@
     let lector = null;
     let activo = false;
     let ocupado = false;
-    let ultimoCodigo = "";
-    let ultimoTiempo = 0;
+     const lecturasRecientes = new Map();
+    const TIEMPO_BLOQUEO = 15000;
 
     async function activarCamara() {
 
@@ -440,28 +440,44 @@
 
     }
 
-    function procesarQR(codigo) {
+    
+function procesarQR(codigo) {
 
-      codigo = String(codigo).trim();
+  codigo = String(codigo).trim();
 
-      const ahora = Date.now();
+  if (!/^\d{9}$/.test(codigo)) {
+    return;
+  }
 
-      if (
-        codigo === ultimoCodigo &&
-        ahora - ultimoTiempo < 3000
-      ) {
-        return;
-      }
+  const ahora = Date.now();
 
-      ultimoCodigo = codigo;
-      ultimoTiempo = ahora;
+  for (const [clave, tiempo] of lecturasRecientes) {
 
-      document.getElementById("codigo")
-        .value = codigo;
-
-      validarCodigo(codigo);
-
+    if (ahora - tiempo >= TIEMPO_BLOQUEO) {
+      lecturasRecientes.delete(clave);
     }
+
+  }
+
+  const ultimaLectura =
+    lecturasRecientes.get(codigo);
+
+  if (ultimaLectura !== undefined &&
+      ahora - ultimaLectura < TIEMPO_BLOQUEO) {
+
+    return;
+
+  }
+
+  lecturasRecientes.set(codigo, ahora);
+
+  document.getElementById("codigo")
+    .value = codigo;
+
+  validarCodigo(codigo);
+
+}
+
 
     function registroManual() {
 
