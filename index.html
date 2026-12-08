@@ -516,6 +516,64 @@
 
       });
 
+/* ==========================================
+   COMUNICACION CON AULACONTROL
+   ========================================== */
+
+let origenAulaControl = null;
+
+window.addEventListener("message", function(evento) {
+
+  if (!window.opener ||
+      evento.source !== window.opener) {
+    return;
+  }
+
+  if (!/^https:\/\/[a-zA-Z0-9-]+-script\.googleusercontent\.com$/
+      .test(evento.origin)) {
+    return;
+  }
+
+  if (!evento.data ||
+      evento.data.tipo !== "AULACONTROL_CONECTAR") {
+    return;
+  }
+
+  origenAulaControl = evento.origin;
+
+  window.opener.postMessage(
+    {
+      tipo: "ESCANER_CONECTADO"
+    },
+    origenAulaControl
+  );
+
+  mostrarMensaje(
+    "Escáner conectado con AulaControl.",
+    "exito"
+  );
+
+});
+
+function enviarCodigoAulaControl(codigo) {
+
+  if (!window.opener || !origenAulaControl) {
+    return false;
+  }
+
+  window.opener.postMessage(
+    {
+      tipo: "AULACONTROL_QR",
+      codigo: codigo
+    },
+    origenAulaControl
+  );
+
+  return true;
+
+}
+
+    
   </script>
 
 </body>
