@@ -199,7 +199,7 @@
 
       <label for="modo">Modo de registro</label>
 
-      <select id="modo">
+      <select id="modo" disabled>
         <option value="ENTRADA">
           Entrada a clase
         </option>
@@ -213,8 +213,8 @@
         </option>
       </select>
 
-      <div class="modo">
-        Modo de prueba
+      <div class="modo" id="indicadorModo">
+        Esperando instrucciones de AulaControl
       </div>
 
       <div id="reader">
@@ -585,6 +585,76 @@ function enviarCodigoAulaControl(codigo) {
 
 }
 
+
+/* ==========================================
+   SINCRONIZACION DEL MODO DE REGISTRO
+   ========================================== */
+
+function actualizarModoEscaner(modo) {
+
+  const modos = {
+
+    ENTRADA: {
+      texto: "Entrada a clase",
+      fondo: "#dcfce7",
+      color: "#166534"
+    },
+
+    PERMISO: {
+      texto: "Salida al baño / Regreso al aula",
+      fondo: "#fef3c7",
+      color: "#92400e"
+    },
+
+    SALIDA: {
+      texto: "Salida definitiva de clase",
+      fondo: "#fee2e2",
+      color: "#991b1b"
+    }
+
+  };
+
+  if (!Object.prototype.hasOwnProperty.call(modos, modo)) {
+    return;
+  }
+
+  const configuracion = modos[modo];
+
+  document.getElementById("modo").value = modo;
+
+  const indicador =
+    document.getElementById("indicadorModo");
+
+  indicador.textContent = configuracion.texto;
+
+  indicador.style.background =
+    configuracion.fondo;
+
+  indicador.style.color =
+    configuracion.color;
+
+}
+
+window.addEventListener("message", function(evento) {
+
+  if (!origenAulaControl ||
+      evento.origin !== origenAulaControl) {
+    return;
+  }
+
+  if (!window.opener ||
+      evento.source !== window.opener) {
+    return;
+  }
+
+  if (!evento.data ||
+      evento.data.tipo !== "AULACONTROL_MODO") {
+    return;
+  }
+
+  actualizarModoEscaner(evento.data.modo);
+
+});
     
   </script>
 
