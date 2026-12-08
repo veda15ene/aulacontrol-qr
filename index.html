@@ -810,14 +810,48 @@ setTimeout(function() {
    DETECCION DE DESCONEXION
    ========================================== */
 
-setInterval(async function() {
 
-  if (!origenAulaControl) {
+/* ==========================================
+   DETECCION DE DESCONEXION - HEARTBEAT
+   ========================================== */
+
+let ultimaRespuesta = Date.now();
+let desconexionDetectada = false;
+
+window.addEventListener("message", function(evento) {
+
+  if (!origenAulaControl ||
+      evento.origin !== origenAulaControl) {
     return;
   }
 
-  if (!window.opener || window.opener.closed) {
+  if (evento.source !== window.opener) {
+    return;
+  }
 
+  if (evento.data &&
+      evento.data.tipo === "AULACONTROL_PONG") {
+
+    ultimaRespuesta = Date.now();
+
+  }
+
+});
+
+setInterval(async function() {
+
+  if (!origenAulaControl) {
+
+    ultimaRespuesta = Date.now();
+    return;
+
+  }
+
+  if (desconexionDetectada) return;
+
+  if (Date.now() - ultimaRespuesta > 8000) {
+
+    desconexionDetectada = true;
     origenAulaControl = null;
 
     if (activo) {
@@ -834,7 +868,6 @@ setInterval(async function() {
       document.getElementById("indicadorModo");
 
     indicador.textContent = "Sin conexión";
-
     indicador.style.background = "#fee2e2";
     indicador.style.color = "#991b1b";
 
@@ -844,9 +877,21 @@ setInterval(async function() {
       "error"
     );
 
+    return;
+
+  }
+
+  if (window.opener) {
+
+    window.opener.postMessage(
+      { tipo: "AULACONTROL_PING" },
+      origenAulaControl
+    );
+
   }
 
 }, 2000);
+
     
   </script>
 
