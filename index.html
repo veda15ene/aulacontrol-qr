@@ -778,6 +778,30 @@ window.addEventListener("message", function(evento) {
   );
 
   sonidoConfirmacion();
+  
+const campoCodigo =
+  document.getElementById("codigo");
+
+const mensajeActual =
+  document.getElementById("resultado").textContent;
+
+setTimeout(function() {
+
+  if (campoCodigo.value === codigo &&
+      document.getElementById("resultado")
+        .textContent === mensajeActual) {
+
+    campoCodigo.value = "";
+
+    mostrarMensaje(
+      "Listo para el siguiente alumno.",
+      "aviso"
+    );
+
+  }
+
+}, 3000);
+
 
 });
     
