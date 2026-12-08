@@ -473,27 +473,39 @@
 
     }
 
-    function validarCodigo(codigo) {
+  function validarCodigo(codigo) {
 
-      if (!/^\d{9}$/.test(codigo)) {
+  if (!/^\d{9}$/.test(codigo)) {
 
-        mostrarMensaje(
-          "El código debe contener nueve dígitos.",
-          "error"
-        );
+    mostrarMensaje(
+      "El código debe contener nueve dígitos.",
+      "error"
+    );
 
-        return;
+    return;
 
-      }
+  }
 
-      mostrarMensaje(
-        "✓ Código reconocido: " +
-        codigo +
-        ". Prueba exitosa. No se guardaron datos.",
-        "exito"
-      );
+  if (enviarCodigoAulaControl(codigo)) {
 
-    }
+    mostrarMensaje(
+      "✓ Código enviado a AulaControl: " +
+      codigo,
+      "exito"
+    );
+
+  } else {
+
+    mostrarMensaje(
+      "Código reconocido: " +
+      codigo +
+      ". Escáner sin conexión con AulaControl.",
+      "aviso"
+    );
+
+  }
+
+}
 
     function mostrarMensaje(texto, tipo) {
 
