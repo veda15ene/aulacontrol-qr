@@ -255,12 +255,15 @@
              aria-label="Código de alumno"
              placeholder="Código de alumno">
 
-      <button class="verde"
-              onclick="registroManual()">
+     
+<button id="btnValidarCodigo"
+        class="verde"
+        onclick="registroManual()">
 
-        Validar código
+  Validar código
 
-      </button>
+</button>
+
 
       <div id="resultado"
            aria-live="polite"></div>
@@ -481,11 +484,27 @@ function procesarQR(codigo) {
 
     function registroManual() {
 
-      const codigo =
-        document.getElementById("codigo")
-          .value.trim();
+    
+function registroManual() {
 
-      validarCodigo(codigo);
+  if (!origenAulaControl || desconexionDetectada) {
+
+    mostrarMensaje(
+      "No hay conexión con AulaControl.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  const codigo =
+    document.getElementById("codigo").value.trim();
+
+  validarCodigo(codigo);
+
+}
+
 
     }
 
@@ -863,6 +882,9 @@ setInterval(async function() {
 
     document.getElementById("codigo")
       .disabled = true;
+
+  document.getElementById("btnValidarCodigo")
+  .disabled = true;  
 
     const indicador =
       document.getElementById("indicadorModo");
