@@ -256,7 +256,7 @@
              placeholder="Código de alumno">
 
      
-<button id="btnValidarCodigo"
+<button type="button" id="btnValidarCodigo"
         class="verde"
         onclick="registroManual()">
 
@@ -274,7 +274,7 @@
 
   <footer>
     AulaControl © 2026 |
-    Escáner independiente
+    Escáner independiente | v1.6
   </footer>
 
   <script>
@@ -485,6 +485,8 @@ function procesarQR(codigo) {
  
 function registroManual() {
 
+  prepararAudio();
+
   if (!origenAulaControl || desconexionDetectada) {
 
     mostrarMensaje(
@@ -600,7 +602,7 @@ window.addEventListener("message", function(evento) {
 
 function enviarCodigoAulaControl(codigo) {
 
-  if (!window.opener || !origenAulaControl) {
+  if (!window.opener || !origenAulaControl || desconexionDetectada) {
     return false;
   }
 
@@ -819,11 +821,6 @@ setTimeout(function() {
 
 
 });
-
-
-/* ==========================================
-   DETECCION DE DESCONEXION
-   ========================================== */
 
 
 /* ==========================================
