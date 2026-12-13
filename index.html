@@ -274,7 +274,7 @@
 
   <footer>
     AulaControl © 2026 |
-    Escáner independiente | v1.6
+    Escáner independiente | v1.7
   </footer>
 
   <script>
@@ -287,7 +287,7 @@
 
     async function activarCamara() {
 
-      if (activo || ocupado) return;
+      if (activo || ocupado || desconexionDetectada || !modoConfirmado) return;
 
       if (typeof Html5Qrcode === "undefined") {
 
@@ -389,7 +389,7 @@
         ocupado = false;
 
         document.getElementById("activar")
-          .disabled = activo;
+          .disabled = activo || desconexionDetectada || !modoConfirmado;
 
       }
 
@@ -434,7 +434,7 @@
         ocupado = false;
 
         document.getElementById("activar")
-          .disabled = activo;
+          .disabled = activo || desconexionDetectada || !modoConfirmado;
 
         document.getElementById("detener")
           .disabled = !activo;
@@ -445,6 +445,7 @@
 
     
 function procesarQR(codigo) {
+  if (desconexionDetectada || !modoConfirmado || pendiente) return;
 
   codigo = String(codigo).trim();
 
@@ -519,7 +520,15 @@ function registroManual() {
 
   }
 
+  if (pendiente || desconexionDetectada || !modoConfirmado) return;
   if (enviarCodigoAulaControl(codigo)) {
+    pendiente = codigo;
+    actualizarControlesConexion();
+    temporizadorRegistro = setTimeout(function() {
+      pendiente = null;
+      actualizarControlesConexion();
+      mostrarMensaje("Sin confirmación. Verifica ASISTENCIAS antes de repetir el registro.", "error");
+    }, 60000);
 
     mostrarMensaje(
   "Esperando confirmación de AulaControl: " +
@@ -585,6 +594,9 @@ window.addEventListener("message", function(evento) {
   }
 
   origenAulaControl = evento.origin;
+  ultimaRespuesta = Date.now();
+  desconexionDetectada = false;
+  actualizarControlesConexion();
 
   window.opener.postMessage(
     {
@@ -685,7 +697,9 @@ window.addEventListener("message", function(evento) {
     return;
   }
 
+  modoConfirmado = true;
   actualizarModoEscaner(evento.data.modo);
+  actualizarControlesConexion();
 
 });
 
@@ -759,77 +773,12 @@ document.addEventListener(
 );
 
 
-/* ==========================================
-   CONFIRMACION DE RECEPCION
-   ========================================== */
-
-window.addEventListener("message", function(evento) {
-
-  if (!origenAulaControl ||
-      evento.origin !== origenAulaControl) {
-    return;
-  }
-
-  if (!window.opener ||
-      evento.source !== window.opener) {
-    return;
-  }
-
-  if (!evento.data ||
-      evento.data.tipo !== "AULACONTROL_CONFIRMACION") {
-    return;
-  }
-
-  const codigo = evento.data.codigo;
-
-  if (typeof codigo !== "string" ||
-      !/^\d{9}$/.test(codigo)) {
-    return;
-  }
-
-  mostrarMensaje(
-    "✓ Código recibido por AulaControl: " +
-    codigo +
-    ". Modo de prueba.",
-    "exito"
-  );
-
-  sonidoConfirmacion();
-  
-const campoCodigo =
-  document.getElementById("codigo");
-
-const mensajeActual =
-  document.getElementById("resultado").textContent;
-
-setTimeout(function() {
-
-  if (campoCodigo.value === codigo &&
-      document.getElementById("resultado")
-        .textContent === mensajeActual) {
-
-    campoCodigo.value = "";
-
-    mostrarMensaje(
-      "Listo para el siguiente alumno.",
-      "aviso"
-    );
-
-  }
-
-}, 3000);
-
-
-});
-
-
-/* ==========================================
-   DETECCION DE DESCONEXION - HEARTBEAT
-   ========================================== */
-
+/* CONFIRMACION Y CONEXION */
 let ultimaRespuesta = Date.now();
-let desconexionDetectada = false;
-
+let desconexionDetectada = true;
+let modoConfirmado = false;
+let pendiente = null;
+let temporizadorRegistro = null;
 
 window.addEventListener("message", function(evento) {
 
@@ -847,6 +796,10 @@ window.addEventListener("message", function(evento) {
   if (typeof codigo !== "string" ||
       !/^\d{9}$/.test(codigo)) return;
 
+  if (pendiente !== codigo) return;
+  clearTimeout(temporizadorRegistro);
+  pendiente = null;
+  actualizarControlesConexion();
   const campoCodigo = document.getElementById("codigo");
 
   if (evento.data.exito === true) {
@@ -891,6 +844,7 @@ window.addEventListener("message", function(evento) {
         === mensajeActual
     ) {
 
+      if (evento.data.exito !== true || pendiente) return;
       campoCodigo.value = "";
 
       mostrarMensaje(
@@ -907,64 +861,43 @@ window.addEventListener("message", function(evento) {
 });
 
 
-setInterval(async function() {
+function actualizarControlesConexion() {
+  const listo = !desconexionDetectada && modoConfirmado;
+  document.getElementById("activar").disabled = !listo || activo || ocupado;
+  document.getElementById("btnValidarCodigo").disabled = !listo || Boolean(pendiente);
+  document.getElementById("codigo").disabled = Boolean(pendiente);
+}
 
-  if (!origenAulaControl) {
-
-    ultimaRespuesta = Date.now();
-    return;
-
+window.addEventListener("message", function(evento) {
+  if (!origenAulaControl || evento.origin !== origenAulaControl ||
+      evento.source !== window.opener || !evento.data ||
+      evento.data.tipo !== "AULACONTROL_PONG") return;
+  ultimaRespuesta = Date.now();
+  if (desconexionDetectada) {
+    desconexionDetectada = false;
+    if (modoConfirmado) actualizarModoEscaner(document.getElementById("modo").value);
+    actualizarControlesConexion();
+    mostrarMensaje("Conexión recuperada.", "exito");
   }
+});
 
-  if (desconexionDetectada) return;
-
-  if (Date.now() - ultimaRespuesta > 8000) {
-
+setInterval(function() {
+  if (!origenAulaControl) return;
+  if ((!window.opener || window.opener.closed || Date.now() - ultimaRespuesta > 30000) && !desconexionDetectada) {
     desconexionDetectada = true;
-    origenAulaControl = null;
-
-    if (activo) {
-      await detenerCamara();
-    }
-
-    document.getElementById("activar")
-      .disabled = true;
-
-    document.getElementById("codigo")
-      .disabled = true;
-
-  document.getElementById("btnValidarCodigo")
-  .disabled = true;  
-
-    const indicador =
-      document.getElementById("indicadorModo");
-
+    actualizarControlesConexion();
+    const indicador = document.getElementById("indicadorModo");
     indicador.textContent = "Sin conexión";
     indicador.style.background = "#fee2e2";
     indicador.style.color = "#991b1b";
-
-    mostrarMensaje(
-      "Conexión perdida. Vuelve a abrir " +
-      "el escáner desde AulaControl.",
-      "error"
-    );
-
-    return;
-
+    mostrarMensaje("Conexión interrumpida. Intentando reconectar...", "aviso");
   }
-
-  if (window.opener) {
-
-    window.opener.postMessage(
-      { tipo: "AULACONTROL_PING" },
-      origenAulaControl
-    );
-
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage({tipo: "AULACONTROL_PING"}, origenAulaControl);
   }
-
 }, 2000);
+actualizarControlesConexion();
 
-    
   </script>
 
 </body>
