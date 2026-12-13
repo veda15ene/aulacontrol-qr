@@ -830,25 +830,82 @@ setTimeout(function() {
 let ultimaRespuesta = Date.now();
 let desconexionDetectada = false;
 
+
 window.addEventListener("message", function(evento) {
 
   if (!origenAulaControl ||
-      evento.origin !== origenAulaControl) {
-    return;
+      evento.origin !== origenAulaControl) return;
+
+  if (!window.opener ||
+      evento.source !== window.opener) return;
+
+  if (!evento.data ||
+      evento.data.tipo !== "AULACONTROL_CONFIRMACION") return;
+
+  const codigo = evento.data.codigo;
+
+  if (typeof codigo !== "string" ||
+      !/^\d{9}$/.test(codigo)) return;
+
+  const campoCodigo = document.getElementById("codigo");
+
+  if (evento.data.exito === true) {
+
+    const estado = evento.data.estado || "";
+
+    mostrarMensaje(
+
+      "✓ " + codigo + " | " +
+      estado + " | " +
+      evento.data.mensaje,
+
+      estado === "RETARDO" ? "aviso" : "exito"
+
+    );
+
+    sonidoConfirmacion();
+
+  } else {
+
+    mostrarMensaje(
+
+      "✗ " + (evento.data.mensaje ||
+      "No se pudo registrar la asistencia."),
+
+      "error"
+
+    );
+
+    lecturasRecientes.delete(codigo);
+
   }
 
-  if (evento.source !== window.opener) {
-    return;
-  }
+  const mensajeActual =
+    document.getElementById("resultado").textContent;
 
-  if (evento.data &&
-      evento.data.tipo === "AULACONTROL_PONG") {
+  setTimeout(function() {
 
-    ultimaRespuesta = Date.now();
+    if (
+      campoCodigo.value === codigo &&
+      document.getElementById("resultado").textContent
+        === mensajeActual
+    ) {
 
-  }
+      campoCodigo.value = "";
+
+      mostrarMensaje(
+        "Listo para el siguiente alumno.",
+        "aviso"
+      );
+
+      campoCodigo.focus();
+
+    }
+
+  }, 3000);
 
 });
+
 
 setInterval(async function() {
 
